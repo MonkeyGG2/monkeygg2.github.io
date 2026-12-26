@@ -674,10 +674,10 @@ const defaultColorSettings = {
     bg: '#202020',
     'block-color': '#2b2b2b',
     'button-color': '#373737',
-    'games-color': '#373737a6',
+    'games-color': '#373737',
     'hover-color': '#3c3c3c',
     'scrollbar-color': '#434343',
-    'scroll-track-color': '#111',
+    'scroll-track-color': '#111111',
     'font-color': '#dcddde',
 };
 
