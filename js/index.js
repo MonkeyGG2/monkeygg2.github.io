@@ -490,82 +490,86 @@ function toggleStar(event, star) {
   }
 
   function getMainSave() {
-      var mainSave = {};
-
-      localStorageSave = Object.entries(localStorage);
-
-      localStorageSave = btoa(JSON.stringify(localStorageSave));
-
-      mainSave.localStorage = localStorageSave;
-
-      cookiesSave = document.cookie;
-
-      cookiesSave = btoa(cookiesSave);
-
-      mainSave.cookies = cookiesSave;
-
-      mainSave = btoa(JSON.stringify(mainSave));
-
-      mainSave = CryptoJS.AES.encrypt(mainSave, 'save').toString();
-
-      return mainSave;
+      return JSON.stringify({
+          format: 'monkeygg2-save',
+          version: 1,
+          localStorage: Object.entries(localStorage),
+          cookies: document.cookie,
+      }, null, 2);
   }
 
   function downloadMainSave() {
-      var data = new Blob([getMainSave()]);
+      var data = new Blob([getMainSave()], { type: 'application/json' });
       var dataURL = URL.createObjectURL(data);
-
       var fakeElement = document.createElement('a');
       fakeElement.href = dataURL;
-      fakeElement.download = 'monkey.data';
+      fakeElement.download = 'monkey.data.json';
+      document.body.appendChild(fakeElement);
       fakeElement.click();
-      URL.revokeObjectURL(dataURL);
+      fakeElement.remove();
+      setTimeout(function () {
+          URL.revokeObjectURL(dataURL);
+      }, 0);
   }
 
   function getMainSaveFromUpload(data) {
-      data = CryptoJS.AES.decrypt(data, 'save').toString(CryptoJS.enc.Utf8);
-
-      var mainSave = JSON.parse(atob(data));
-      var mainLocalStorageSave = JSON.parse(atob(mainSave.localStorage));
-      var cookiesSave = atob(mainSave.cookies);
-
-      for (let item in mainLocalStorageSave) {
-          localStorage.setItem(mainLocalStorageSave[item][0], mainLocalStorageSave[item][1]);
+      var mainSave = JSON.parse(data);
+      if (mainSave.format !== 'monkeygg2-save' || mainSave.version !== 1 ||
+          !Array.isArray(mainSave.localStorage) ||
+          !mainSave.localStorage.every(function (entry) {
+              return Array.isArray(entry) && entry.length === 2 &&
+                  typeof entry[0] === 'string' && typeof entry[1] === 'string';
+          }) ||
+          typeof mainSave.cookies !== 'string') {
+          throw new Error('Invalid save file');
       }
 
-      document.cookie = cookiesSave;
+      for (var entry of mainSave.localStorage) {
+          localStorage.setItem(entry[0], entry[1]);
+      }
+
+      for (var cookie of mainSave.cookies.split('; ')) {
+          if (cookie) {
+              document.cookie = cookie;
+          }
+      }
   }
 
   function uploadMainSave() {
       var hiddenUpload = document.createElement('input');
       hiddenUpload.type = 'file';
-      hiddenUpload.accept = '.data';
+      hiddenUpload.accept = '.data,.json,application/json';
       document.body.appendChild(hiddenUpload);
       hiddenUpload.click();
 
       hiddenUpload.addEventListener('change', function (e) {
-          var files = e.target.files;
-          var file = files[0];
+          var file = e.target.files[0];
 
           if (!file) {
+              document.body.removeChild(hiddenUpload);
               return;
           }
 
           var reader = new FileReader();
 
           reader.onload = function (e) {
-              getMainSaveFromUpload(e.target.result);
-
               var uploadResult = document.querySelector('.upload-result');
-              uploadResult.innerText = 'Uploaded save!';
-              setTimeout(function () {
-                  uploadResult.innerText = '';
-              }, 3000);
+              try {
+                  getMainSaveFromUpload(e.target.result);
+                  uploadResult.innerText = 'Uploaded save!';
+              } catch (error) {
+                  uploadResult.innerText = 'Could not upload save: invalid or unreadable file.';
+              }
+              setTimeout(function () { uploadResult.innerText = ''; }, 3000);
+              document.body.removeChild(hiddenUpload);
+          };
+
+          reader.onerror = function () {
+              document.querySelector('.upload-result').innerText = 'Could not read save file.';
+              document.body.removeChild(hiddenUpload);
           };
 
           reader.readAsText(file);
-
-          document.body.removeChild(hiddenUpload);
       });
   }
 
