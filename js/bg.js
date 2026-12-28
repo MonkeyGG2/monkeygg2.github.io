@@ -31,7 +31,7 @@ document.body.addEventListener('click', () => {
     opt.s2 = rand(20, 90);
     opt.l1 = rand(30, 80);
     opt.l2 = rand(30, 80);
-    opt.angle += deg(random(60, 60)) * (Math.random() > 0.5 ? 1 : -1);
+    opt.angle += deg(60) * (Math.random() > 0.5 ? 1 : -1);
     setTimeout(() => {
         changeTitleColor();
     }, 120);
